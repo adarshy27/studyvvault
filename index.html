@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="en" class="light scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyVault — Universal Exam &amp; Subject PDF Library</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '"Inter"', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Mozilla PDF.js CDN (Bulletproof Canvas PDF Rendering) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200 selection:bg-indigo-500/20 selection:text-indigo-700 dark:selection:text-indigo-300">
+
+  <!-- ==================== OWNER ADMIN CONTROL BAR (HIDDEN FOR VISITORS) ==================== -->
+  <div id="adminTopBar" class="hidden sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          OWNER STUDIO
+        </span>
+        <span id="adminOwnerLabel" class="text-xs text-slate-300 font-medium hidden sm:inline">Logged in as Owner</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="window.openStudioModal('upload', null)"
+          class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer transition-colors">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          Upload PDF
+        </button>
+        <button type="button" onclick="window.openStudioModal('manage', null)"
+          class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors">
+          <i data-lucide="folder-cog" class="w-3.5 h-3.5"></i>
+          Manage (<span id="adminPdfCount">0</span>)
+        </button>
+        <button type="button" onclick="window.openSettingsModal()"
+          class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Settings</span>
+        </button>
+        <button type="button" onclick="window.openChangePasskeyModal()"
+          class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors">
+          <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Passkey</span>
+        </button>
+        <button type="button" onclick="window.logoutAdmin()"
+          class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN GLASSMORPHIC HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-950/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center justify-between gap-3">
+        <a href="#" onclick="window.scrollTo({top:0,behavior:'smooth'}); return false;" class="flex items-center gap-2.5 group">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shadow-indigo-500/25 group-hover:scale-105 transition-transform">
+            <i data-lucide="library" class="w-5 h-5"></i>
+          </div>
+          <div class="flex flex-col">
+            <span id="brandTitle" class="text-base sm:text-lg font-extrabold tracking-tight leading-none text-slate-900 dark:text-white">
+              StudyVault
+            </span>
+            <span id="brandTagline" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+              Universal Exam &amp; Subject PDF Library
+            </span>
+          </div>
+        </a>
+
+        <!-- Mobile Right Controls -->
+        <div class="flex sm:hidden items-center gap-2">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60">
+            <span id="mobilePdfCount">0</span> PDFs
+          </span>
+          <button type="button" onclick="window.toggleTheme()" aria-label="Toggle Theme"
+            class="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-amber-400 border border-slate-200 dark:border-slate-800 cursor-pointer">
+            <i data-lucide="moon" class="theme-icon w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Instant Search Bar -->
+      <div class="relative flex-1 max-w-xl">
+        <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+        <input id="searchInput" type="text" placeholder="Search by title, exam, subject, category, or description..."
+          class="w-full pl-10 pr-9 py-2 rounded-xl text-sm bg-slate-100/80 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:bg-white dark:focus:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all" />
+        <button id="clearSearchBtn" type="button" onclick="window.clearSearch()"
+          class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center cursor-pointer">
+          <i data-lucide="x" class="w-3 h-3"></i>
+        </button>
+      </div>
+
+      <!-- Desktop Right Controls (ZERO Admin/Upload Buttons Visible to Visitors) -->
+      <div class="hidden sm:flex items-center gap-2.5">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60">
+          <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+          <span id="desktopPdfCount">0</span> PDFs
+        </span>
+        <button type="button" onclick="window.toggleTheme()" aria-label="Toggle Dark Mode"
+          class="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-amber-400 border border-slate-200 dark:border-slate-800 transition-colors cursor-pointer">
+          <i data-lucide="moon" class="theme-icon w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- ==================== DYNAMIC AUTO-FILTERS (AUTO-HIDES WHEN 0 PDFs) ==================== -->
+    <section id="filterBarSection" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4 shadow-sm space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Exam / Class</label>
+          <select id="filterExam" onchange="window.applyFilters()"
+            class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="All">All Exams</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Subject</label>
+          <select id="filterSubject" onchange="window.applyFilters()"
+            class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="All">All Subjects</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Category</label>
+          <select id="filterCategory" onchange="window.applyFilters()"
+            class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="All">All Categories</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Language</label>
+          <select id="filterLanguage" onchange="window.applyFilters()"
+            class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="All">All Languages</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Sort By</label>
+          <select id="sortOrder" onchange="window.applyFilters()"
+            class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="newest">Newest First</option>
+            <option value="az">Title (A &ndash; Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Quick Category Chips -->
+      <div id="categoryChipsRow" class="flex flex-wrap items-center gap-1.5 pt-1"></div>
+
+      <!-- Active Filter Summary & Reset -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs">
+        <span id="resultSummary" class="text-slate-500 dark:text-slate-400 font-medium">Showing 0 PDFs</span>
+        <button id="resetFiltersBtn" type="button" onclick="window.resetFilters()"
+          class="hidden text-indigo-600 dark:text-indigo-400 hover:underline font-semibold cursor-pointer">
+          Reset all filters
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== PDF CARDS GRID ==================== -->
+    <section id="pdfGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></section>
+
+    <!-- ==================== CLEAN EMPTY STATE (0 PDFs UPLOADED YET) ==================== -->
+    <section id="emptyLibraryState" class="hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm px-6 py-16 sm:py-24 text-center max-w-2xl mx-auto my-8">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-900/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400 mb-5">
+        <i data-lucide="folder-open" class="w-8 h-8"></i>
+      </div>
+      <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+        No PDFs uploaded yet
+      </h2>
+      <p class="text-sm sm:text-base text-slate-500 dark:text-slate-400 mt-2 max-w-md mx-auto leading-relaxed">
+        Study notes, PYQs, books, formula sheets, and mock tests for any exam or subject will appear here once published.
+      </p>
+      <!-- Only visible when Owner is logged in -->
+      <div id="emptyOwnerCta" class="hidden mt-6">
+        <button type="button" onclick="window.openStudioModal('upload', null)"
+          class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm shadow-indigo-500/25 cursor-pointer transition-all">
+          <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+          Upload Your First PDF
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== NO FILTER MATCH STATE ==================== -->
+    <section id="noMatchState" class="hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 px-6 py-14 text-center">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-3">
+        <i data-lucide="search-x" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-base font-bold text-slate-900 dark:text-white">No matching PDFs found</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Try adjusting your search query or clearing active filters.</p>
+      <button type="button" onclick="window.resetFilters()"
+        class="mt-4 px-4 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900/60 cursor-pointer transition-colors">
+        Clear Filters
+      </button>
+    </section>
+
+  </main>
+
+  <!-- ==================== FOOTER WITH DISCREET OWNER PORTAL LOCK ==================== -->
+  <footer class="border-t border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-950 py-5 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+      <div class="flex items-center gap-2">
+        <span id="footerBrand" class="font-bold text-slate-800 dark:text-slate-200">StudyVault</span>
+        <span>&bull;</span>
+        <span>PDF.js Canvas Engine &bull; IndexedDB Vault</span>
+      </div>
+
+      <!-- Discreet Owner Portal Trigger (Also Ctrl + Shift + L) -->
+      <button type="button" onclick="window.openOwnerGate()"
+        class="inline-flex items-center gap-1.5 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer">
+        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+        <span>Owner Portal</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ==================== STRICT OWNER-ONLY AUTHENTICATION MODAL ==================== -->
+  <div id="ownerGateModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+          </div>
+          <h3 id="gateTitle" class="text-base font-bold text-slate-900 dark:text-white">Owner Portal</h3>
+        </div>
+        <button type="button" onclick="window.closeOwnerGate()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div id="gateNotice" class="rounded-xl p-3.5 text-xs leading-relaxed bg-indigo-50 dark:bg-indigo-950/50 text-indigo-800 dark:text-indigo-200 border border-indigo-200/70 dark:border-indigo-800/60">
+          Checking portal ownership...
+        </div>
+
+        <div id="gateErrorBox" class="hidden rounded-xl p-3.5 text-xs font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 flex items-start gap-2">
+          <i data-lucide="shield-alert" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <span id="gateErrorMsg">Access Denied.</span>
+        </div>
+
+        <form id="ownerGateForm" class="space-y-3.5">
+          <div id="ownerNameField" class="hidden">
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Owner Name</label>
+            <input id="gateNameInput" type="text" placeholder="Your Name"
+              class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Owner Email</label>
+            <input id="gateEmailInput" type="email" required placeholder="owner@example.com"
+              class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Master Passkey</label>
+            <input id="gatePasskeyInput" type="password" required minlength="6" placeholder="Minimum 6 characters"
+              class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <button type="submit"
+            class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2">
+            <i data-lucide="key-round" class="w-4 h-4"></i>
+            <span id="gateSubmitLabel">Unlock Owner Studio</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== OWNER STUDIO MODAL (UPLOAD + MANAGE TABS) ==================== -->
+  <div id="studioModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-5xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto">
+      <!-- Studio Header with Tabs -->
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-950">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+          </div>
+          <div class="flex items-center gap-1 bg-slate-200/70 dark:bg-slate-900 p-1 rounded-xl">
+            <button id="tabBtnUpload" type="button" onclick="window.switchStudioTab('upload')"
+              class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer">
+              Upload / Edit PDF
+            </button>
+            <button id="tabBtnManage" type="button" onclick="window.switchStudioTab('manage')"
+              class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer">
+              Manage Uploads
+            </button>
+          </div>
+        </div>
+        <button type="button" onclick="window.closeStudioModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- TAB 1: UPLOAD / EDIT FORM + LIVE PREVIEW -->
+      <form id="uploadForm" class="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 max-h-[80vh] overflow-y-auto">
+        <input type="hidden" id="editPdfId" />
+
+        <!-- Left: Source Toggle & Form Fields -->
+        <div class="lg:col-span-7 space-y-4">
+          <!-- Source Type Toggle -->
+          <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <button id="srcLocalBtn" type="button" onclick="window.setSourceMode('local')"
+              class="py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+              <i data-lucide="hard-drive-upload" class="w-3.5 h-3.5"></i>
+              Upload Local PDF
+            </button>
+            <button id="srcUrlBtn" type="button" onclick="window.setSourceMode('url')"
+              class="py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+              <i data-lucide="link" class="w-3.5 h-3.5"></i>
+              Google Drive / Direct Link
+            </button>
+          </div>
+
+          <!-- Local File Dropzone -->
+          <div id="localSourceBox">
+            <div id="dropZone"
+              class="border-2 border-dashed border-indigo-300 dark:border-indigo-800 rounded-2xl p-5 text-center bg-indigo-50/40 dark:bg-indigo-950/20 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors cursor-pointer">
+              <input id="localPdfInput" type="file" accept="application/pdf,.pdf" class="hidden" />
+              <i data-lucide="file-up" class="w-7 h-7 mx-auto text-indigo-600 dark:text-indigo-400 mb-1.5"></i>
+              <p class="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">Click to browse or drag &amp; drop a .pdf file</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Stored as raw ArrayBuffer in IndexedDB &bull; Auto page count &amp; thumbnail</p>
+              <p id="selectedFileLabel" class="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-2 hidden"></p>
+            </div>
+          </div>
+
+          <!-- External URL Input -->
+          <div id="urlSourceBox" class="hidden">
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+              Google Drive Share Link or Direct PDF URL <span class="text-rose-500">*</span>
+            </label>
+            <input id="pdfExternalUrlInput" type="url" placeholder="https://drive.google.com/file/d/.../view or https://.../file.pdf"
+              oninput="window.updateLivePreview()"
+              class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Make sure Google Drive sharing is set to "Anyone with the link".</p>
+          </div>
+
+          <!-- Metadata Fields -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">PDF Title <span class="text-rose-500">*</span></label>
+            <input id="pdfTitleInput" type="text" required placeholder="e.g., Organic Chemistry Reactions, Modern History Notes"
+              oninput="window.updateLivePreview()"
+              class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Exam / Class <span class="text-rose-500">*</span></label>
+              <input id="pdfExamInput" type="text" list="examSuggestions" required placeholder="Any exam or class..."
+                oninput="window.updateLivePreview()"
+                class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <datalist id="examSuggestions">
+                <option value="JEE Mains"></option>
+                <option value="NEET"></option>
+                <option value="UPSC"></option>
+                <option value="UP Board"></option>
+                <option value="CBSE"></option>
+                <option value="SSC"></option>
+                <option value="GATE"></option>
+                <option value="Class 10"></option>
+                <option value="Class 11"></option>
+                <option value="Class 12"></option>
+                <option value="College / B.Tech"></option>
+              </datalist>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Subject <span class="text-rose-500">*</span></label>
+              <input id="pdfSubjectInput" type="text" list="subjectSuggestions" required placeholder="Any subject..."
+                oninput="window.updateLivePreview()"
+                class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <datalist id="subjectSuggestions">
+                <option value="Physics"></option>
+                <option value="Chemistry"></option>
+                <option value="Mathematics"></option>
+                <option value="Biology"></option>
+                <option value="Hindi"></option>
+                <option value="English"></option>
+                <option value="History"></option>
+                <option value="Polity"></option>
+                <option value="Geography"></option>
+                <option value="Computer Science"></option>
+              </datalist>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Category / Type</label>
+              <select id="pdfCategoryInput" onchange="window.updateLivePreview()"
+                class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="Notes">Notes</option>
+                <option value="PYQs">PYQs</option>
+                <option value="Question Bank">Question Bank</option>
+                <option value="Book">Book</option>
+                <option value="Mock Test">Mock Test</option>
+                <option value="Formula Sheet">Formula Sheet</option>
+                <option value="Mind Map">Mind Map</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Language</label>
+              <select id="pdfLangInput" onchange="window.updateLivePreview()"
+                class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="English">English</option>
+                <option value="Hindi">Hindi</option>
+                <option value="Hinglish">Hinglish</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Short Description</label>
+            <textarea id="pdfDescInput" rows="2" placeholder="Briefly describe what is inside this PDF..."
+              oninput="window.updateLivePreview()"
+              class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Right: Real-time Live Card Preview -->
+        <div class="lg:col-span-5 flex flex-col justify-between gap-4 bg-slate-50 dark:bg-slate-950/70 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Live Card Preview</span>
+              <span id="previewMetaStatus" class="text-[11px] text-slate-400">Visitor view</span>
+            </div>
+            <div id="liveCardPreview"></div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <button type="button" onclick="window.closeStudioModal()"
+              class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer">
+              Cancel
+            </button>
+            <button id="uploadSubmitBtn" type="submit"
+              class="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm cursor-pointer flex items-center gap-1.5">
+              <i data-lucide="check" class="w-4 h-4"></i>
+              <span id="uploadSubmitLabel">Publish PDF</span>
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- TAB 2: MANAGE EXISTING UPLOADS -->
+      <div id="manageUploadsPane" class="hidden p-5 sm:p-6 max-h-[80vh] overflow-y-auto space-y-3">
+        <div id="manageListContainer" class="space-y-2.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PORTAL SETTINGS MODAL ==================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Portal Settings</h3>
+        <button type="button" onclick="window.closeSettingsModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="settingsForm" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Portal Name</label>
+          <input id="settingSiteName" type="text" required
+            class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Portal Tagline</label>
+          <input id="settingSiteTagline" type="text" required
+            class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="window.closeSettingsModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CHANGE PASSKEY MODAL ==================== -->
+  <div id="changePasskeyModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Change Master Passkey</h3>
+        <button type="button" onclick="window.closeChangePasskeyModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="changePasskeyForm" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Current Master Passkey</label>
+          <input id="currentPasskeyInput" type="password" required
+            class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">New Master Passkey (min 6 chars)</label>
+          <input id="newPasskeyInput" type="password" required minlength="6"
+            class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="window.closeChangePasskeyModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Update Passkey</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== DELETE CONFIRMATION MODAL ==================== -->
+  <div id="deleteModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Delete PDF?</h3>
+          <p id="deleteTargetName" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate"></p>
+        </div>
+      </div>
+      <p class="text-xs text-slate-600 dark:text-slate-400">This will permanently remove the PDF and its file data from the library.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="window.closeDeleteModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">Cancel</button>
+        <button type="button" onclick="window.confirmDeletePdf()" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">Delete Permanently</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== BULLETPROOF BUILT-IN PDF READER MODAL (PDF.js CANVAS + IFRAME) ==================== -->
+  <div id="pdfViewerModal" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col">
+    <!-- Reader Toolbar -->
+    <div class="bg-slate-900 text-white px-3 sm:px-5 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+      <!-- Title & Meta -->
+      <div class="flex items-center gap-2.5 min-w-0 max-w-full sm:max-w-xs md:max-w-sm">
+        <i data-lucide="file-text" class="w-5 h-5 text-indigo-400 shrink-0"></i>
+        <div class="min-w-0">
+          <h3 id="viewerTitle" class="text-xs sm:text-sm font-bold truncate">PDF Document</h3>
+          <p id="viewerMeta" class="text-[11px] text-slate-400 truncate"></p>
+        </div>
+      </div>
+
+      <!-- PDF.js Canvas Controls (Shown for Local PDFs) -->
+      <div id="canvasControls" class="hidden flex items-center gap-1.5 bg-slate-800/90 px-2 py-1 rounded-xl border border-slate-700/80">
+        <button type="button" onclick="window.prevPage()" title="Previous Page"
+          class="w-7 h-7 rounded-lg hover:bg-slate-700 flex items-center justify-center cursor-pointer">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+        <span id="pageIndicator" class="text-xs font-semibold px-1.5 tabular-nums whitespace-nowrap">Page 1 / 1</span>
+        <button type="button" onclick="window.nextPage()" title="Next Page"
+          class="w-7 h-7 rounded-lg hover:bg-slate-700 flex items-center justify-center cursor-pointer">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+
+        <span class="w-px h-4 bg-slate-700 mx-1"></span>
+
+        <button type="button" onclick="window.zoomOut()" title="Zoom Out"
+          class="w-7 h-7 rounded-lg hover:bg-slate-700 flex items-center justify-center cursor-pointer">
+          <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+        </button>
+        <span id="zoomIndicator" class="text-xs font-semibold w-10 text-center tabular-nums">100%</span>
+        <button type="button" onclick="window.zoomIn()" title="Zoom In"
+          class="w-7 h-7 rounded-lg hover:bg-slate-700 flex items-center justify-center cursor-pointer">
+          <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+        </button>
+        <button type="button" onclick="window.fitWidth()" title="Fit Width"
+          class="px-2 py-1 rounded-lg hover:bg-slate-700 text-[11px] font-semibold cursor-pointer hidden sm:inline">
+          Fit
+        </button>
+      </div>
+
+      <!-- Universal Action Buttons -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="viewerDownloadBtn" type="button" onclick="window.downloadActivePdf()"
+          class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Download</span>
+        </button>
+        <button id="viewerNewTabBtn" type="button" onclick="window.openActivePdfNewTab()" title="Open in New Tab"
+          class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors">
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">New Tab</span>
+        </button>
+        <button type="button" onclick="window.closePdfViewer()" title="Close Reader"
+          class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-rose-600 text-white flex items-center justify-center cursor-pointer transition-colors">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Reader Viewport -->
+    <div class="flex-1 bg-slate-950 relative overflow-hidden">
+      <!-- Loading Overlay -->
+      <div id="viewerLoading" class="hidden absolute inset-0 z-20 bg-slate-950/90 flex flex-col items-center justify-center gap-3 text-slate-300">
+        <div class="w-9 h-9 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin"></div>
+        <p id="viewerLoadingText" class="text-xs font-semibold">Rendering PDF pages...</p>
+      </div>
+
+      <!-- Error Fallback Overlay -->
+      <div id="viewerErrorBox" class="hidden absolute inset-0 z-20 bg-slate-950 flex flex-col items-center justify-center p-6 text-center">
+        <div class="w-14 h-14 rounded-2xl bg-rose-500/15 text-rose-400 flex items-center justify-center mb-4">
+          <i data-lucide="alert-triangle" class="w-7 h-7"></i>
+        </div>
+        <h4 class="text-base font-bold text-white">Unable to render preview inline</h4>
+        <p id="viewerErrorText" class="text-xs text-slate-400 mt-1.5 max-w-md">
+          You can still download the PDF or open it directly in a new browser tab.
+        </p>
+        <div class="flex items-center gap-3 mt-5">
+          <button type="button" onclick="window.downloadActivePdf()"
+            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+            Download PDF
+          </button>
+          <button type="button" onclick="window.openActivePdfNewTab()"
+            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
+            Open in New Tab
+          </button>
+        </div>
+      </div>
+
+      <!-- PDF.js Canvas Scroll Container (For Local PDFs) -->
+      <div id="pdfCanvasContainer" class="hidden w-full h-full overflow-y-auto px-2 sm:px-6 py-6 flex flex-col items-center gap-5"></div>
+
+      <!-- External Iframe Container (For Google Drive / External URLs) -->
+      <iframe id="pdfIframe" src="" allow="autoplay" class="hidden w-full h-full border-0 bg-white" title="StudyVault External PDF Preview"></iframe>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATIONS ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // Configure PDF.js Worker
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // =========================================================================
+    // 1. CONSTANTS & STATE (100% CLEAN & UNIVERSAL — ZERO HARDCODED EXAMS)
+    // =========================================================================
+    const DB_NAME = 'StudyVaultFilesDB';
+    const DB_VERSION = 1;
+    const STORE_FILES = 'files';
+    const STORE_META = 'metadata';
+
+    const LS_META_KEY = 'studyvault_meta_v2';
+    const LS_OWNER_KEY = 'studyvault_owner_v2';
+    const LS_SETTINGS_KEY = 'studyvault_settings_v2';
+    const LS_THEME_KEY = 'studyvault_theme_v2';
+
+    let pdfList = [];
+    let ownerConfig = null;
+    let siteSettings = { name: 'StudyVault', tagline: 'Universal Exam & Subject PDF Library' };
+    let isOwnerLoggedIn = false;
+
+    // Upload Studio State
+    let sourceMode = 'local'; // 'local' | 'url'
+    let pendingFileBuffer = null;
+    let pendingFileName = '';
+    let pendingFileSize = 0;
+    let pendingPageCount = 0;
+    let pendingThumbnail = '';
+    let pendingDeleteId = null;
+
+    // PDF.js Reader State
+    let activeViewerItem = null;
+    let activePdfDoc = null;
+    let activeRawBuffer = null;
+    let currentPageNum = 1;
+    let totalPages = 1;
+    let currentScale = 1.0;
+    let renderToken = 0;
+
+    const CATEGORY_STYLES = {
+      'Notes': { bar: 'from-indigo-500 to-blue-500', badge: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800' },
+      'PYQs': { bar: 'from-amber-500 to-orange-500', badge: 'bg-amber-50 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300 border-amber-200 dark:border-amber-800' },
+      'Question Bank': { bar: 'from-violet-500 to-purple-500', badge: 'bg-violet-50 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300 border-violet-200 dark:border-violet-800' },
+      'Book': { bar: 'from-emerald-500 to-teal-500', badge: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' },
+      'Mock Test': { bar: 'from-rose-500 to-pink-500', badge: 'bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 border-rose-200 dark:border-rose-800' },
+      'Formula Sheet': { bar: 'from-sky-500 to-cyan-500', badge: 'bg-sky-50 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300 border-sky-200 dark:border-sky-800' },
+      'Mind Map': { bar: 'from-fuchsia-500 to-pink-500', badge: 'bg-fuchsia-50 text-fuchsia-700 dark:bg-fuchsia-950/70 dark:text-fuchsia-300 border-fuchsia-200 dark:border-fuchsia-800' },
+      'Other': { bar: 'from-slate-500 to-slate-600', badge: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' }
+    };
+
+    // =========================================================================
+    // 2. INDEXEDDB ENGINE (RAW ARRAYBUFFER + METADATA)
+    // =========================================================================
+    function openVaultDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_FILES)) {
+            db.createObjectStore(STORE_FILES, { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains(STORE_META)) {
+            db.createObjectStore(STORE_META, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbPutFile(record) {
+      const db = await openVaultDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_FILES, 'readwrite');
+        tx.objectStore(STORE_FILES).put(record);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbGetFile(id) {
+      const db = await openVaultDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction(STORE_FILES, 'readonly');
+        const req = tx.objectStore(STORE_FILES).get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function dbPutMeta(meta) {
+      const db = await openVaultDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_META, 'readwrite');
+        tx.objectStore(STORE_META).put(meta);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbGetAllMeta() {
+      try {
+        const db = await openVaultDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(STORE_META, 'readonly');
+          const req = tx.objectStore(STORE_META).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+      } catch {
+        return [];
+      }
+    }
+
+    async function dbDeletePdf(id) {
+      const db = await openVaultDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction([STORE_FILES, STORE_META], 'readwrite');
+        tx.objectStore(STORE_FILES).delete(id);
+        tx.objectStore(STORE_META).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+
+    function syncMetaToLocalStorage() {
+      try {
+        // Store lightweight metadata backup (excluding large thumbnails if quota is tight)
+        localStorage.setItem(LS_META_KEY, JSON.stringify(pdfList));
+      } catch {
+        try {
+          const slim = pdfList.map(({ thumbnailDataUrl, ...rest }) => rest);
+          localStorage.setItem(LS_META_KEY, JSON.stringify(slim));
+        } catch { /* ignore quota */ }
+      }
+    }
+
+    // =========================================================================
+    // 3. UTILITIES: SHA-256, ESCAPE, URL PARSERS, FORMATTERS
+    // =========================================================================
+    async function sha256Hex(str) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatFileSize(bytes) {
+      if (!bytes || bytes <= 0) return '';
+      if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function formatDate(iso) {
+      if (!iso) return 'Today';
+      try {
+        return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+      } catch {
+        return 'Today';
+      }
+    }
+
+    function extractGoogleDriveId(url) {
+      if (!url) return null;
+      const patterns = [
+        /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/,
+        /drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/,
+        /drive\.google\.com\/uc\?.*id=([a-zA-Z0-9_-]+)/
+      ];
+      for (const re of patterns) {
+        const m = url.match(re);
+        if (m && m[1]) return m[1];
+      }
+      return null;
+    }
+
+    function getExternalPreviewUrl(url) {
+      const driveId = extractGoogleDriveId(url);
+      if (driveId) return `https://drive.google.com/file/d/${driveId}/preview`;
+      return `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}`;
+    }
+
+    function getExternalDownloadUrl(url) {
+      const driveId = extractGoogleDriveId(url);
+      if (driveId) return `https://drive.google.com/uc?export=download&id=${driveId}`;
+      return url;
+    }
+
+    // =========================================================================
+    // 4. PDF.js LOADER WITH AUTOMATIC WORKER FALLBACK & THUMBNAIL GENERATOR
+    // =========================================================================
+    async function loadPdfDocumentFromBuffer(arrayBuffer) {
+      if (!window.pdfjsLib) throw new Error('PDF.js library failed to load.');
+      // Always clone buffer so IndexedDB buffer is NEVER detached
+      const copy1 = new Uint8Array(arrayBuffer.slice(0));
+      try {
+        return await window.pdfjsLib.getDocument({ data: copy1 }).promise;
+      } catch (workerErr) {
+        console.warn('PDF.js worker failed, retrying with disableWorker: true', workerErr);
+        const copy2 = new Uint8Array(arrayBuffer.slice(0));
+        return await window.pdfjsLib.getDocument({ data: copy2, disableWorker: true }).promise;
+      }
+    }
+
+    async function extractPdfMetadataAndThumbnail(arrayBuffer) {
+      try {
+        const pdfDoc = await loadPdfDocumentFromBuffer(arrayBuffer);
+        const pageCount = pdfDoc.numPages || 0;
+        let thumbnailDataUrl = '';
+        try {
+          const page = await pdfDoc.getPage(1);
+          const unscaled = page.getViewport({ scale: 1 });
+          const targetWidth = 360;
+          const scale = targetWidth / unscaled.width;
+          const viewport = page.getViewport({ scale });
+
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.floor(viewport.width);
+          canvas.height = Math.floor(viewport.height);
+          const ctx = canvas.getContext('2d');
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          thumbnailDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+        } catch (thumbErr) {
+          console.warn('Thumbnail render skipped:', thumbErr);
+        }
+        return { pageCount, thumbnailDataUrl };
+      } catch (err) {
+        console.warn('PDF metadata extraction fallback:', err);
+        return { pageCount: 0, thumbnailDataUrl: '' };
+      }
+    }
+
+    // =========================================================================
+    // 5. STRICT OWNER-ONLY SECURITY GATE
+    // =========================================================================
+    window.openOwnerGate = () => {
+      if (isOwnerLoggedIn) {
+        window.openStudioModal('upload', null);
+        return;
+      }
+
+      const modal = document.getElementById('ownerGateModal');
+      const title = document.getElementById('gateTitle');
+      const notice = document.getElementById('gateNotice');
+      const nameField = document.getElementById('ownerNameField');
+      const submitLabel = document.getElementById('gateSubmitLabel');
+      const errBox = document.getElementById('gateErrorBox');
+
+      errBox.classList.add('hidden');
+      document.getElementById('gateNameInput').value = '';
+      document.getElementById('gateEmailInput').value = '';
+      document.getElementById('gatePasskeyInput').value = '';
+
+      if (!ownerConfig) {
+        title.textContent = 'Claim Portal Ownership';
+        notice.innerHTML = `<strong>First-time setup:</strong> Set your Owner Name, Email, and Master Passkey. Once claimed, registration is permanently locked so no visitor can ever become admin.`;
+        nameField.classList.remove('hidden');
+        document.getElementById('gateNameInput').required = true;
+        submitLabel.textContent = 'Claim Ownership & Unlock';
+      } else {
+        title.textContent = 'Owner Login';
+        notice.innerHTML = `This portal is locked to its verified owner. Enter your registered Email and Master Passkey to manage PDFs.`;
+        nameField.classList.add('hidden');
+        document.getElementById('gateNameInput').required = false;
+        submitLabel.textContent = 'Verify & Login';
+      }
+
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.closeOwnerGate = () => {
+      document.getElementById('ownerGateModal').classList.add('hidden');
+    };
+
+    document.getElementById('ownerGateForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('gateNameInput').value.trim();
+      const email = document.getElementById('gateEmailInput').value.trim().toLowerCase();
+      const passkey = document.getElementById('gatePasskeyInput').value;
+      const errBox = document.getElementById('gateErrorBox');
+      const errMsg = document.getElementById('gateErrorMsg');
+
+      errBox.classList.add('hidden');
+      const passkeyHash = await sha256Hex(passkey);
+
+      if (!ownerConfig) {
+        ownerConfig = {
+          ownerName: name || 'Portal Owner',
+          ownerEmail: email,
+          passkeyHash,
+          claimedAt: new Date().toISOString()
+        };
+        localStorage.setItem(LS_OWNER_KEY, JSON.stringify(ownerConfig));
+        activateOwnerSession();
+        window.closeOwnerGate();
+        showToast('Ownership claimed & permanently locked!', 'success');
+      } else {
+        if (email === ownerConfig.ownerEmail && passkeyHash === ownerConfig.passkeyHash) {
+          activateOwnerSession();
+          window.closeOwnerGate();
+          showToast(`Welcome back, ${ownerConfig.ownerName}!`, 'success');
+        } else {
+          errMsg.textContent = 'Access Denied: Invalid Owner Email or Master Passkey.';
+          errBox.classList.remove('hidden');
+        }
+      }
+    });
+
+    function activateOwnerSession() {
+      isOwnerLoggedIn = true;
+      document.getElementById('adminTopBar').classList.remove('hidden');
+      document.getElementById('adminOwnerLabel').textContent = `${ownerConfig?.ownerName || 'Owner'} (${ownerConfig?.ownerEmail || ''})`;
+      renderLibrary();
+      lucide.createIcons();
+    }
+
+    window.logoutAdmin = () => {
+      isOwnerLoggedIn = false;
+      document.getElementById('adminTopBar').classList.add('hidden');
+      window.closeStudioModal();
+      renderLibrary();
+      showToast('Signed out of Owner Studio', 'info');
+    };
+
+    // Keyboard shortcut: Ctrl + Shift + L
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        window.openOwnerGate();
+      }
+    });
+
+    // =========================================================================
+    // 6. SETTINGS & PASSKEY MANAGEMENT
+    // =========================================================================
+    function applySiteBranding() {
+      document.getElementById('brandTitle').textContent = siteSettings.name;
+      document.getElementById('brandTagline').textContent = siteSettings.tagline;
+      document.getElementById('footerBrand').textContent = siteSettings.name;
+      document.title = `${siteSettings.name} — ${siteSettings.tagline}`;
+    }
+
+    window.openSettingsModal = () => {
+      if (!isOwnerLoggedIn) return;
+      document.getElementById('settingSiteName').value = siteSettings.name;
+      document.getElementById('settingSiteTagline').value = siteSettings.tagline;
+      document.getElementById('settingsModal').classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.closeSettingsModal = () => {
+      document.getElementById('settingsModal').classList.add('hidden');
+    };
+
+    document.getElementById('settingsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      siteSettings.name = document.getElementById('settingSiteName').value.trim() || 'StudyVault';
+      siteSettings.tagline = document.getElementById('settingSiteTagline').value.trim() || 'Universal Exam & Subject PDF Library';
+      localStorage.setItem(LS_SETTINGS_KEY, JSON.stringify(siteSettings));
+      applySiteBranding();
+      window.closeSettingsModal();
+      showToast('Portal settings updated!', 'success');
+    });
+
+    window.openChangePasskeyModal = () => {
+      if (!isOwnerLoggedIn) return;
+      document.getElementById('currentPasskeyInput').value = '';
+      document.getElementById('newPasskeyInput').value = '';
+      document.getElementById('changePasskeyModal').classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.closeChangePasskeyModal = () => {
+      document.getElementById('changePasskeyModal').classList.add('hidden');
+    };
+
+    document.getElementById('changePasskeyForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const curHash = await sha256Hex(document.getElementById('currentPasskeyInput').value);
+      if (!ownerConfig || curHash !== ownerConfig.passkeyHash) {
+        showToast('Current passkey is incorrect', 'error');
+        return;
+      }
+      ownerConfig.passkeyHash = await sha256Hex(document.getElementById('newPasskeyInput').value);
+      localStorage.setItem(LS_OWNER_KEY, JSON.stringify(ownerConfig));
+      window.closeChangePasskeyModal();
+      showToast('Master passkey updated!', 'success');
+    });
+
+    // =========================================================================
+    // 7. OWNER STUDIO: UPLOAD / EDIT + LIVE PREVIEW + MANAGE TAB
+    // =========================================================================
+    window.switchStudioTab = (tab) => {
+      const uploadForm = document.getElementById('uploadForm');
+      const managePane = document.getElementById('manageUploadsPane');
+      const btnUp = document.getElementById('tabBtnUpload');
+      const btnMan = document.getElementById('tabBtnManage');
+
+      const activeCls = 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm';
+      const inactiveCls = 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+
+      if (tab === 'manage') {
+        uploadForm.classList.add('hidden');
+        managePane.classList.remove('hidden');
+        btnMan.className = `px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${activeCls}`;
+        btnUp.className = `px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${inactiveCls}`;
+        renderManageList();
+      } else {
+        managePane.classList.add('hidden');
+        uploadForm.classList.remove('hidden');
+        btnUp.className = `px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${activeCls}`;
+        btnMan.className = `px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${inactiveCls}`;
+      }
+      lucide.createIcons();
+    };
+
+    window.setSourceMode = (mode) => {
+      sourceMode = mode;
+      const localBtn = document.getElementById('srcLocalBtn');
+      const urlBtn = document.getElementById('srcUrlBtn');
+      const localBox = document.getElementById('localSourceBox');
+      const urlBox = document.getElementById('urlSourceBox');
+
+      const active = 'bg-indigo-600 text-white shadow-sm';
+      const inactive = 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+
+      if (mode === 'local') {
+        localBtn.className = `py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${active}`;
+        urlBtn.className = `py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${inactive}`;
+        localBox.classList.remove('hidden');
+        urlBox.classList.add('hidden');
+      } else {
+        urlBtn.className = `py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${active}`;
+        localBtn.className = `py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${inactive}`;
+        urlBox.classList.remove('hidden');
+        localBox.classList.add('hidden');
+      }
+      window.updateLivePreview();
+    };
+
+    window.openStudioModal = (tab = 'upload', editId = null) => {
+      if (!isOwnerLoggedIn) return;
+      pendingFileBuffer = null;
+      pendingFileName = '';
+      pendingFileSize = 0;
+      pendingPageCount = 0;
+      pendingThumbnail = '';
+      document.getElementById('localPdfInput').value = '';
+      const lbl = document.getElementById('selectedFileLabel');
+      lbl.classList.add('hidden');
+      lbl.textContent = '';
+
+      if (editId) {
+        const item = pdfList.find((p) => p.id === editId);
+        if (!item) return;
+        document.getElementById('editPdfId').value = item.id;
+        document.getElementById('pdfTitleInput').value = item.title || '';
+        document.getElementById('pdfExamInput').value = item.exam || '';
+        document.getElementById('pdfSubjectInput').value = item.subject || '';
+        document.getElementById('pdfCategoryInput').value = item.category || 'Notes';
+        document.getElementById('pdfLangInput').value = item.language || 'English';
+        document.getElementById('pdfDescInput').value = item.description || '';
+        document.getElementById('pdfExternalUrlInput').value = item.externalUrl || '';
+        document.getElementById('uploadSubmitLabel').textContent = 'Save Changes';
+        pendingFileName = item.fileName || '';
+        pendingFileSize = item.fileSize || 0;
+        pendingPageCount = item.pageCount || 0;
+        pendingThumbnail = item.thumbnailDataUrl || '';
+        window.setSourceMode(item.sourceType === 'url' ? 'url' : 'local');
+        if (item.sourceType === 'local' && item.fileName) {
+          lbl.textContent = `Stored PDF: ${item.fileName} (${formatFileSize(item.fileSize)}${item.pageCount ? ` • ${item.pageCount} pages` : ''})`;
+          lbl.classList.remove('hidden');
+        }
+      } else {
+        document.getElementById('editPdfId').value = '';
+        document.getElementById('pdfTitleInput').value = '';
+        document.getElementById('pdfExamInput').value = '';
+        document.getElementById('pdfSubjectInput').value = '';
+        document.getElementById('pdfCategoryInput').value = 'Notes';
+        document.getElementById('pdfLangInput').value = 'English';
+        document.getElementById('pdfDescInput').value = '';
+        document.getElementById('pdfExternalUrlInput').value = '';
+        document.getElementById('uploadSubmitLabel').textContent = 'Publish PDF';
+        window.setSourceMode('local');
+      }
+
+      window.switchStudioTab(tab);
+      window.updateLivePreview();
+      document.getElementById('studioModal').classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.closeStudioModal = () => {
+      document.getElementById('studioModal').classList.add('hidden');
+    };
+
+    // Drag & Drop + File Selection with Immediate ArrayBuffer + Thumbnail Extraction
+    const dropZone = document.getElementById('dropZone');
+    const localPdfInput = document.getElementById('localPdfInput');
+
+    async function handleLocalFileSelection(file) {
+      if (!file) return;
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+        showToast('Please select a valid .pdf file', 'error');
+        return;
+      }
+
+      const lbl = document.getElementById('selectedFileLabel');
+      lbl.textContent = `Reading "${file.name}" (${formatFileSize(file.size)})...`;
+      lbl.classList.remove('hidden');
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        pendingFileBuffer = arrayBuffer;
+        pendingFileName = file.name;
+        pendingFileSize = file.size;
+
+        // Auto-fill title if empty
+        const titleInput = document.getElementById('pdfTitleInput');
+        if (!titleInput.value.trim()) {
+          titleInput.value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ');
+        }
+
+        // Extract exact page count & page 1 thumbnail via PDF.js
+        const { pageCount, thumbnailDataUrl } = await extractPdfMetadataAndThumbnail(arrayBuffer);
+        pendingPageCount = pageCount;
+        pendingThumbnail = thumbnailDataUrl;
+
+        lbl.textContent = `Ready: ${file.name} (${formatFileSize(file.size)}${pageCount ? ` • ${pageCount} pages` : ''})`;
+        window.updateLivePreview();
+      } catch (err) {
+        console.error('File read error:', err);
+        showToast('Could not read the selected PDF file', 'error');
+      }
+    }
+
+    dropZone.addEventListener('click', () => localPdfInput.click());
+    localPdfInput.addEventListener('change', (e) => handleLocalFileSelection(e.target.files[0]));
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('ring-2', 'ring-indigo-500'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('ring-2', 'ring-indigo-500'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('ring-2', 'ring-indigo-500');
+      handleLocalFileSelection(e.dataTransfer.files[0]);
+    });
+
+    // Save / Publish Form
+    document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!isOwnerLoggedIn) return;
+
+      const existingId = document.getElementById('editPdfId').value;
+      const existing = existingId ? pdfList.find((p) => p.id === existingId) : null;
+      const externalUrl = document.getElementById('pdfExternalUrlInput').value.trim();
+
+      if (sourceMode === 'local' && !pendingFileBuffer && !(existing && existing.sourceType === 'local')) {
+        showToast('Please select a local .pdf file to upload', 'error');
+        return;
+      }
+      if (sourceMode === 'url' && !externalUrl) {
+        showToast('Please paste a Google Drive or Direct PDF URL', 'error');
+        return;
+      }
+
+      const id = existingId || `pdf-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+      try {
+        if (sourceMode === 'local' && pendingFileBuffer) {
+          await dbPutFile({
+            id,
+            buffer: pendingFileBuffer,
+            fileName: pendingFileName,
+            fileSize: pendingFileSize,
+            mimeType: 'application/pdf'
+          });
+        }
+
+        const meta = {
+          id,
+          title: document.getElementById('pdfTitleInput').value.trim(),
+          exam: document.getElementById('pdfExamInput').value.trim(),
+          subject: document.getElementById('pdfSubjectInput').value.trim(),
+          category: document.getElementById('pdfCategoryInput').value,
+          language: document.getElementById('pdfLangInput').value,
+          description: document.getElementById('pdfDescInput').value.trim(),
+          sourceType: sourceMode,
+          externalUrl: sourceMode === 'url' ? externalUrl : '',
+          fileName: sourceMode === 'local' ? (pendingFileName || existing?.fileName || `${id}.pdf`) : '',
+          fileSize: sourceMode === 'local' ? (pendingFileSize || existing?.fileSize || 0) : 0,
+          pageCount: sourceMode === 'local' ? (pendingPageCount || existing?.pageCount || 0) : 0,
+          thumbnailDataUrl: sourceMode === 'local' ? (pendingThumbnail || existing?.thumbnailDataUrl || '') : '',
+          uploadedAt: existing?.uploadedAt || new Date().toISOString()
+        };
+
+        await dbPutMeta(meta);
+
+        const idx = pdfList.findIndex((p) => p.id === id);
+        if (idx >= 0) pdfList[idx] = meta;
+        else pdfList.unshift(meta);
+
+        syncMetaToLocalStorage();
+        rebuildDynamicFilters();
+        renderLibrary();
+        window.closeStudioModal();
+        showToast(existingId ? 'PDF updated successfully!' : 'PDF published to library!', 'success');
+      } catch (err) {
+        console.error('Publish error:', err);
+        showToast('Error saving PDF to browser storage', 'error');
+      }
+    });
+
+    function renderManageList() {
+      const container = document.getElementById('manageListContainer');
+      if (pdfList.length === 0) {
+        container.innerHTML = `<div class="text-center py-10 text-xs text-slate-500">No PDFs uploaded yet. Switch to "Upload / Edit PDF" to add one.</div>`;
+        return;
+      }
+
+      container.innerHTML = pdfList.map((item) => `
+        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <div class="min-w-0 flex-1">
+            <h4 class="text-sm font-bold text-slate-900 dark:text-white truncate">${escapeHtml(item.title)}</h4>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              ${escapeHtml(item.exam)} &bull; ${escapeHtml(item.subject)} &bull; ${escapeHtml(item.category)} &bull; ${item.sourceType === 'url' ? 'External Link' : `${formatFileSize(item.fileSize)}${item.pageCount ? ` • ${item.pageCount}p` : ''}`}
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="window.openStudioModal('upload', '${item.id}')"
+              class="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold hover:bg-indigo-100 cursor-pointer">
+              Edit
+            </button>
+            <button type="button" onclick="window.openDeleteModal('${item.id}')"
+              class="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-xs font-bold hover:bg-rose-100 cursor-pointer">
+              Delete
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 8. DELETE PDF MODAL
+    // =========================================================================
+    window.openDeleteModal = (id) => {
+      if (!isOwnerLoggedIn) return;
+      const item = pdfList.find((p) => p.id === id);
+      if (!item) return;
+      pendingDeleteId = id;
+      document.getElementById('deleteTargetName').textContent = item.title;
+      document.getElementById('deleteModal').classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.closeDeleteModal = () => {
+      pendingDeleteId = null;
+      document.getElementById('deleteModal').classList.add('hidden');
+    };
+
+    window.confirmDeletePdf = async () => {
+      if (!pendingDeleteId || !isOwnerLoggedIn) return;
+      const id = pendingDeleteId;
+      await dbDeletePdf(id);
+      pdfList = pdfList.filter((p) => p.id !== id);
+      syncMetaToLocalStorage();
+      rebuildDynamicFilters();
+      renderLibrary();
+      renderManageList();
+      window.closeDeleteModal();
+      showToast('PDF deleted permanently', 'info');
+    };
+
+    // =========================================================================
+    // 9. CARD BUILDER & DYNAMIC FILTERS
+    // =========================================================================
+    function buildCardHTML(item, isPreview = false) {
+      const style = CATEGORY_STYLES[item.category] || CATEGORY_STYLES['Other'];
+      const isUrl = item.sourceType === 'url';
+      const metaRight = isUrl
+        ? (extractGoogleDriveId(item.externalUrl) ? 'Google Drive' : 'External Link')
+        : [formatFileSize(item.fileSize), item.pageCount ? `${item.pageCount} pages` : ''].filter(Boolean).join(' • ') || 'Local PDF';
+
+      const thumbBlock = item.thumbnailDataUrl
+        ? `<div class="h-36 w-full bg-slate-100 dark:bg-slate-950 border-b border-slate-200/70 dark:border-slate-800 overflow-hidden relative flex items-center justify-center">
+             <img src="${item.thumbnailDataUrl}" alt="Page 1 Preview" class="w-full h-full object-cover object-top" />
+             <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-900/80 text-white backdrop-blur-sm">PDF</span>
+           </div>`
+        : `<div class="h-2 w-full bg-gradient-to-r ${style.bar}"></div>`;
+
+      return `
+        <article class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm ${isPreview ? '' : 'hover:shadow-md hover:border-indigo-300 dark:hover:border-indigo-700'} transition-all overflow-hidden flex flex-col justify-between">
+          ${thumbBlock}
+
+          <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <!-- Badges Row -->
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900">
+                    ${escapeHtml(item.exam || 'Exam')}
+                  </span>
+                  <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                    ${escapeHtml(item.subject || 'Subject')}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border ${style.badge}">
+                    ${escapeHtml(item.category || 'Notes')}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-50 text-slate-500 dark:bg-slate-950 dark:text-slate-400 border border-slate-200/70 dark:border-slate-800">
+                    ${escapeHtml(item.language || 'English')}
+                  </span>
+                </div>
+
+                ${!isPreview && isOwnerLoggedIn ? `
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="window.openStudioModal('upload', '${item.id}')" title="Edit PDF"
+                      class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-indigo-100 dark:bg-slate-800 dark:hover:bg-indigo-900/60 text-slate-600 dark:text-slate-300 hover:text-indigo-600 flex items-center justify-center cursor-pointer">
+                      <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" onclick="window.openDeleteModal('${item.id}')" title="Delete PDF"
+                      class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-rose-100 dark:bg-slate-800 dark:hover:bg-rose-900/60 text-slate-600 dark:text-slate-300 hover:text-rose-600 flex items-center justify-center cursor-pointer">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Title & Description -->
+              <div>
+                <h3 class="font-bold text-slate-900 dark:text-white text-base leading-snug ${isPreview ? '' : 'group-hover:text-indigo-600 dark:group-hover:text-indigo-400'} transition-colors">
+                  ${escapeHtml(item.title || 'Untitled PDF Document')}
+                </h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed line-clamp-2">
+                  ${escapeHtml(item.description || 'No description provided.')}
+                </p>
+              </div>
+            </div>
+
+            <!-- Metadata Footer & Action Buttons -->
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-3">
+              <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                <span class="inline-flex items-center gap-1">
+                  <i data-lucide="${isUrl ? 'cloud' : 'file-check-2'}" class="w-3.5 h-3.5 text-slate-400"></i>
+                  ${escapeHtml(metaRight)}
+                </span>
+                <span class="inline-flex items-center gap-1">
+                  <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
+                  ${formatDate(item.uploadedAt)}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button type="button" ${isPreview ? 'disabled' : `onclick="window.openPdfViewer('${item.id}')"`}
+                  class="flex-1 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 ${isPreview ? 'opacity-90 cursor-default' : 'cursor-pointer'} transition-colors">
+                  <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                  Open PDF
+                </button>
+                <button type="button" ${isPreview ? 'disabled' : `onclick="window.downloadPdfById('${item.id}')"`}
+                  class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 ${isPreview ? 'opacity-90 cursor-default' : 'cursor-pointer'} transition-colors">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  Download
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    window.updateLivePreview = () => {
+      const previewItem = {
+        id: 'preview',
+        title: document.getElementById('pdfTitleInput').value.trim() || 'Your PDF Title Will Appear Here',
+        exam: document.getElementById('pdfExamInput').value.trim() || 'Exam / Class',
+        subject: document.getElementById('pdfSubjectInput').value.trim() || 'Subject',
+        category: document.getElementById('pdfCategoryInput').value,
+        language: document.getElementById('pdfLangInput').value,
+        description: document.getElementById('pdfDescInput').value.trim() || 'A brief summary of what is inside this PDF document.',
+        sourceType: sourceMode,
+        externalUrl: document.getElementById('pdfExternalUrlInput').value.trim(),
+        fileSize: pendingFileSize,
+        pageCount: pendingPageCount,
+        thumbnailDataUrl: sourceMode === 'local' ? pendingThumbnail : '',
+        uploadedAt: new Date().toISOString()
+      };
+      document.getElementById('liveCardPreview').innerHTML = buildCardHTML(previewItem, true);
+      lucide.createIcons();
+    };
+
+    function populateSelect(selectId, defaultLabel, values) {
+      const sel = document.getElementById(selectId);
+      const prev = sel.value;
+      const sorted = Array.from(new Set(values.filter(Boolean))).sort((a, b) => a.localeCompare(b));
+      sel.innerHTML = `<option value="All">${defaultLabel}</option>` +
+        sorted.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+      sel.value = sorted.includes(prev) ? prev : 'All';
+    }
+
+    function rebuildDynamicFilters() {
+      populateSelect('filterExam', 'All Exams', pdfList.map((p) => p.exam));
+      populateSelect('filterSubject', 'All Subjects', pdfList.map((p) => p.subject));
+      populateSelect('filterCategory', 'All Categories', pdfList.map((p) => p.category));
+      populateSelect('filterLanguage', 'All Languages', pdfList.map((p) => p.language));
+
+      // Quick Category Chips
+      const chipsRow = document.getElementById('categoryChipsRow');
+      const categories = Array.from(new Set(pdfList.map((p) => p.category).filter(Boolean))).sort();
+      const activeCat = document.getElementById('filterCategory').value;
+      if (categories.length > 0) {
+        chipsRow.innerHTML = ['All', ...categories].map((cat) => {
+          const isActive = activeCat === cat;
+          return `<button type="button" onclick="window.selectCategoryChip('${escapeHtml(cat)}')"
+            class="px-3 py-1 rounded-full text-[11px] font-bold transition-colors cursor-pointer ${
+              isActive
+                ? 'bg-indigo-600 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+            }">${cat === 'All' ? 'All Categories' : escapeHtml(cat)}</button>`;
+        }).join('');
+      } else {
+        chipsRow.innerHTML = '';
+      }
+    }
+
+    window.selectCategoryChip = (cat) => {
+      document.getElementById('filterCategory').value = cat;
+      rebuildDynamicFilters();
+      renderLibrary();
+    };
+
+    window.applyFilters = () => {
+      rebuildDynamicFilters();
+      renderLibrary();
+    };
+
+    window.resetFilters = () => {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      document.getElementById('filterExam').value = 'All';
+      document.getElementById('filterSubject').value = 'All';
+      document.getElementById('filterCategory').value = 'All';
+      document.getElementById('filterLanguage').value = 'All';
+      document.getElementById('sortOrder').value = 'newest';
+      rebuildDynamicFilters();
+      renderLibrary();
+    };
+
+    window.clearSearch = () => {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      renderLibrary();
+    };
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', !e.target.value);
+      renderLibrary();
+    });
+
+    function renderLibrary() {
+      const total = pdfList.length;
+      document.getElementById('desktopPdfCount').textContent = total;
+      document.getElementById('mobilePdfCount').textContent = total;
+      document.getElementById('adminPdfCount').textContent = total;
+
+      const filterBar = document.getElementById('filterBarSection');
+      const emptyLib = document.getElementById('emptyLibraryState');
+      const emptyOwnerCta = document.getElementById('emptyOwnerCta');
+      const noMatch = document.getElementById('noMatchState');
+      const grid = document.getElementById('pdfGrid');
+
+      if (total === 0) {
+        filterBar.classList.add('hidden');
+        noMatch.classList.add('hidden');
+        grid.innerHTML = '';
+        emptyLib.classList.remove('hidden');
+        emptyOwnerCta.classList.toggle('hidden', !isOwnerLoggedIn);
+        lucide.createIcons();
+        return;
+      }
+
+      emptyLib.classList.add('hidden');
+      filterBar.classList.remove('hidden');
+
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const fExam = document.getElementById('filterExam').value;
+      const fSub = document.getElementById('filterSubject').value;
+      const fCat = document.getElementById('filterCategory').value;
+      const fLang = document.getElementById('filterLanguage').value;
+      const sort = document.getElementById('sortOrder').value;
+
+      const filtered = pdfList.filter((item) => {
+        const matchExam = fExam === 'All' || item.exam === fExam;
+        const matchSub = fSub === 'All' || item.subject === fSub;
+        const matchCat = fCat === 'All' || item.category === fCat;
+        const matchLang = fLang === 'All' || item.language === fLang;
+        const matchQuery = !q ||
+          (item.title || '').toLowerCase().includes(q) ||
+          (item.exam || '').toLowerCase().includes(q) ||
+          (item.subject || '').toLowerCase().includes(q) ||
+          (item.category || '').toLowerCase().includes(q) ||
+          (item.description || '').toLowerCase().includes(q);
+        return matchExam && matchSub && matchCat && matchLang && matchQuery;
+      });
+
+      if (sort === 'az') {
+        filtered.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+      } else {
+        filtered.sort((a, b) => new Date(b.uploadedAt || 0) - new Date(a.uploadedAt || 0));
+      }
+
+      const hasActiveFilter = Boolean(q || fExam !== 'All' || fSub !== 'All' || fCat !== 'All' || fLang !== 'All');
+      document.getElementById('resetFiltersBtn').classList.toggle('hidden', !hasActiveFilter);
+      document.getElementById('resultSummary').textContent = `Showing ${filtered.length} of ${total} PDFs`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        noMatch.classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      noMatch.classList.add('hidden');
+      grid.innerHTML = filtered.map((item) => buildCardHTML(item, false)).join('');
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 10. BULLETPROOF BUILT-IN PDF READER (PDF.js CANVAS + EXTERNAL PREVIEW)
+    // =========================================================================
+    window.openPdfViewer = async (id) => {
+      const item = pdfList.find((p) => p.id === id);
+      if (!item) return;
+
+      activeViewerItem = item;
+      activePdfDoc = null;
+      activeRawBuffer = null;
+      currentPageNum = 1;
+      totalPages = 1;
+      currentScale = 1.0;
+      renderToken++;
+
+      const modal = document.getElementById('pdfViewerModal');
+      const loading = document.getElementById('viewerLoading');
+      const errBox = document.getElementById('viewerErrorBox');
+      const canvasContainer = document.getElementById('pdfCanvasContainer');
+      const iframe = document.getElementById('pdfIframe');
+      const canvasControls = document.getElementById('canvasControls');
+
+      document.getElementById('viewerTitle').textContent = item.title;
+      document.getElementById('viewerMeta').textContent = `${item.exam} • ${item.subject} • ${item.category} (${item.language})`;
+
+      errBox.classList.add('hidden');
+      canvasContainer.innerHTML = '';
+      canvasContainer.classList.add('hidden');
+      iframe.src = '';
+      iframe.classList.add('hidden');
+      canvasControls.classList.add('hidden');
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+
+      // CASE A: External URL (Google Drive / Direct PDF Link)
+      if (item.sourceType === 'url' && item.externalUrl) {
+        iframe.src = getExternalPreviewUrl(item.externalUrl);
+        iframe.classList.remove('hidden');
+        return;
+      }
+
+      // CASE B: Local PDF stored in IndexedDB -> Render via Mozilla PDF.js Canvas
+      loading.classList.remove('hidden');
+      document.getElementById('viewerLoadingText').textContent = 'Loading PDF from IndexedDB...';
+
+      try {
+        const fileRec = await dbGetFile(id);
+        if (!fileRec || !fileRec.buffer) {
+          throw new Error('PDF file data not found in browser IndexedDB storage.');
+        }
+
+        activeRawBuffer = fileRec.buffer;
+        document.getElementById('viewerLoadingText').textContent = 'Rendering crisp PDF pages...';
+        activePdfDoc = await loadPdfDocumentFromBuffer(activeRawBuffer);
+        totalPages = activePdfDoc.numPages;
+
+        canvasControls.classList.remove('hidden');
+        canvasContainer.classList.remove('hidden');
+
+        // Calculate optimal initial Fit-Width scale
+        const firstPage = await activePdfDoc.getPage(1);
+        const unscaled = firstPage.getViewport({ scale: 1 });
+        const availWidth = Math.min(canvasContainer.clientWidth - 32, 920);
+        currentScale = Math.max(0.6, Math.min(1.6, availWidth / unscaled.width));
+
+        await renderAllPdfPages();
+        loading.classList.add('hidden');
+      } catch (err) {
+        console.error('PDF Viewer Error:', err);
+        loading.classList.add('hidden');
+        document.getElementById('viewerErrorText').textContent =
+          err.message || 'Could not render this PDF inline. Use Download or Open in New Tab.';
+        errBox.classList.remove('hidden');
+        lucide.createIcons();
+      }
+    };
+
+    async function renderAllPdfPages() {
+      if (!activePdfDoc) return;
+      const myToken = ++renderToken;
+      const container = document.getElementById('pdfCanvasContainer');
+      container.innerHTML = '';
+
+      document.getElementById('zoomIndicator').textContent = `${Math.round(currentScale * 100)}%`;
+      document.getElementById('pageIndicator').textContent = `Page ${currentPageNum} / ${totalPages}`;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+        if (myToken !== renderToken) return; // Cancelled by new zoom/close
+
+        const page = await activePdfDoc.getPage(pageNum);
+        const viewport = page.getViewport({ scale: currentScale });
+
+        const wrapper = document.createElement('div');
+        wrapper.id = `pdf-page-${pageNum}`;
+        wrapper.dataset.pageNum = pageNum;
+        wrapper.className = 'bg-white shadow-2xl rounded-lg overflow-hidden relative shrink-0';
+        wrapper.style.width = `${Math.floor(viewport.width)}px`;
+        wrapper.style.height = `${Math.floor(viewport.height)}px`;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.floor(viewport.width * dpr);
+        canvas.height = Math.floor(viewport.height * dpr);
+        canvas.style.width = `${Math.floor(viewport.width)}px`;
+        canvas.style.height = `${Math.floor(viewport.height)}px`;
+        canvas.className = 'block';
+
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        wrapper.appendChild(canvas);
+        container.appendChild(wrapper);
+
+        await page.render({ canvasContext: ctx, viewport }).promise;
+      }
+
+      // Track current visible page on scroll
+      container.onscroll = () => {
+        const wrappers = container.querySelectorAll('[data-page-num]');
+        const scrollMid = container.scrollTop + container.clientHeight * 0.35;
+        for (const w of wrappers) {
+          if (w.offsetTop <= scrollMid && w.offsetTop + w.offsetHeight > scrollMid) {
+            currentPageNum = Number(w.dataset.pageNum);
+            document.getElementById('pageIndicator').textContent = `Page ${currentPageNum} / ${totalPages}`;
+            break;
+          }
+        }
+      };
+    }
+
+    function scrollToPage(num) {
+      const target = document.getElementById(`pdf-page-${num}`);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        currentPageNum = num;
+        document.getElementById('pageIndicator').textContent = `Page ${currentPageNum} / ${totalPages}`;
+      }
+    }
+
+    window.prevPage = () => { if (currentPageNum > 1) scrollToPage(currentPageNum - 1); };
+    window.nextPage = () => { if (currentPageNum < totalPages) scrollToPage(currentPageNum + 1); };
+    window.zoomIn = () => { currentScale = Math.min(2.5, +(currentScale + 0.2).toFixed(2)); renderAllPdfPages(); };
+    window.zoomOut = () => { currentScale = Math.max(0.5, +(currentScale - 0.2).toFixed(2)); renderAllPdfPages(); };
+    window.fitWidth = async () => {
+      if (!activePdfDoc) return;
+      const container = document.getElementById('pdfCanvasContainer');
+      const page = await activePdfDoc.getPage(1);
+      const unscaled = page.getViewport({ scale: 1 });
+      const availWidth = Math.min(container.clientWidth - 32, 920);
+      currentScale = Math.max(0.5, Math.min(2.0, availWidth / unscaled.width));
+      renderAllPdfPages();
+    };
+
+    window.closePdfViewer = () => {
+      renderToken++;
+      activePdfDoc = null;
+      activeRawBuffer = null;
+      activeViewerItem = null;
+      document.getElementById('pdfViewerModal').classList.add('hidden');
+      document.getElementById('pdfCanvasContainer').innerHTML = '';
+      document.getElementById('pdfIframe').src = '';
+    };
+
+    // Fresh Blob Download & New Tab Helpers
+    async function triggerBlobAction(item, openInTab = false) {
+      if (!item) return;
+
+      if (item.sourceType === 'url' && item.externalUrl) {
+        const targetUrl = openInTab ? item.externalUrl : getExternalDownloadUrl(item.externalUrl);
+        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+        return;
+      }
+
+      const fileRec = await dbGetFile(item.id);
+      if (!fileRec || !fileRec.buffer) {
+        showToast('PDF file not found in local storage', 'error');
+        return;
+      }
+
+      const freshBlob = new Blob([fileRec.buffer.slice(0)], { type: 'application/pdf' });
+      const blobUrl = URL.createObjectURL(freshBlob);
+
+      if (openInTab) {
+        window.open(blobUrl, '_blank', 'noopener,noreferrer');
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+      } else {
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = item.fileName || `${item.title || 'document'}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+      }
+    }
+
+    window.downloadPdfById = (id) => triggerBlobAction(pdfList.find((p) => p.id === id), false);
+    window.downloadActivePdf = () => triggerBlobAction(activeViewerItem, false);
+    window.openActivePdfNewTab = () => triggerBlobAction(activeViewerItem, true);
+
+    // =========================================================================
+    // 11. THEME TOGGLE & TOAST NOTIFICATIONS
+    // =========================================================================
+    window.toggleTheme = () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(LS_THEME_KEY, isDark ? 'dark' : 'light');
+      document.querySelectorAll('.theme-icon').forEach((icon) => {
+        icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      });
+      lucide.createIcons();
+    };
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-900 dark:bg-indigo-600 text-white'
+      };
+      el.className = `px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg pointer-events-auto transition-all duration-300 ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    // =========================================================================
+    // 12. BOOTSTRAP APPLICATION
+    // =========================================================================
+    async function boot() {
+      // Restore Theme
+      if (localStorage.getItem(LS_THEME_KEY) === 'dark') {
+        document.documentElement.classList.add('dark');
+        document.querySelectorAll('.theme-icon').forEach((icon) => icon.setAttribute('data-lucide', 'sun'));
+      }
+
+      // Restore Owner & Settings
+      try {
+        const savedOwner = localStorage.getItem(LS_OWNER_KEY);
+        if (savedOwner) ownerConfig = JSON.parse(savedOwner);
+      } catch { /* ignore */ }
+
+      try {
+        const savedSettings = localStorage.getItem(LS_SETTINGS_KEY);
+        if (savedSettings) siteSettings = { ...siteSettings, ...JSON.parse(savedSettings) };
+      } catch { /* ignore */ }
+
+      applySiteBranding();
+
+      // Load PDF Metadata from IndexedDB (fallback to localStorage)
+      const idbMeta = await dbGetAllMeta();
+      if (idbMeta.length > 0) {
+        pdfList = idbMeta;
+      } else {
+        try {
+          const lsMeta = localStorage.getItem(LS_META_KEY);
+          if (lsMeta) pdfList = JSON.parse(lsMeta);
+        } catch { /* ignore */ }
+      }
+
+      rebuildDynamicFilters();
+      renderLibrary();
+      lucide.createIcons();
+    }
+
+    boot();
+  </script>
+</body>
+</html>
